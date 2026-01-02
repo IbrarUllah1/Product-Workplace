@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # AI Audit Smart Workspace
 
 **A ClickUp-style workspace for professional auditors** with enterprise-grade security and ACCA/CA compliance built-in.
@@ -264,3 +265,7 @@ For questions or issues, please open a GitHub issue or contact the development t
 ---
 
 **Built with ❤️ for auditors worldwide**
+=======
+# Product-Workplace
+Workplace product is here.
+>>>>>>> 29f8c51f97e334466a39436414a40f3663be11cc
