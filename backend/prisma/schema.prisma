@@ -1,0 +1,427 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(AUDITOR)
+  twoFactorEnabled Boolean @default(false)
+  twoFactorSecret String?
+  lastLoginAt DateTime?
+  lastLoginIp String?
+  isActive    Boolean  @default(true)
+  licenseNumber String?  // ACCA/CA license number
+  organization  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  projects      ProjectMember[]
+  documents     Document[]
+  tasks         Task[]
+  comments      Comment[]
+  auditTrails   AuditTrail[]
+  workspaceMembers WorkspaceMember[]
+  assignedTasks Task[] @relation("TaskAssignee")
+  chatMessages  ChatMessage[]
+  notifications Notification[]
+  securityLogs  SecurityLog[]
+  
+  @@map("users")
+}
+
+model Workspace {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  logoUrl     String?
+  isEncrypted Boolean  @default(true)
+  complianceStandard String @default("ACCA") // ACCA, CA, both
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members     WorkspaceMember[]
+  projects    Project[]
+  chatChannels ChatChannel[]
+  
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  id          String   @id @default(uuid())
+  userId      String
+  workspaceId String
+  role        WorkspaceRole @default(MEMBER)
+  joinedAt    DateTime @default(now())
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workspaceId])
+  @@map("workspace_members")
+}
+
+model Project {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  client      String
+  status      ProjectStatus @default(PLANNING)
+  priority    Priority @default(MEDIUM)
+  startDate   DateTime
+  endDate     DateTime?
+  workspaceId String
+  isConfidential Boolean @default(true)
+  encryptionKey String? // Encrypted project encryption key
+  complianceChecks Json? // Store compliance checklist status
+  isEncrypted Boolean  @default(true)
+  encryptionIv String? // Initialization vector for encryption
+  checksum    String   // File integrity verification
+  version     Int      @default(1)
+  isLocked    Boolean  @default(false) // Lock for editing
+  confidentialityLevel String @default("HIGH") // LOW, MEDIUM, HIGH, CRITICAL
+  retentionPeriod Int?  // Days to retain (compliance requirement)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  uploader    User     @relation(fields: [uploadedBy], references: [id])
+  comments    Comment[]
+  auditTrails AuditTrail[]
+  versions    DocumentVersion[]
+
+  @@map("documents")
+}
+
+model DocumentVersion {
+  id          String   @id @default(uuid())
+  documentId  String
+  version     Int
+  path        String
+  checksum    String
+  uploadedBy  String
+  changeNote  String?
+  createdAt   DateTime @default(now())
+
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@map("document_versionitTrail[]
+  milestones  Milestone[]
+
+  @@map("projects")
+}
+
+model ProjectMember {
+  id        String   @id @default(uuid())
+  userId    String
+  projectId String
+  role      ProjectRole @default(MEMBER)
+  joinedAt  DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+  @@map("project_members")
+}
+
+model Document {
+  id          String   @id @default(uuid())
+  name        String
+  type        String
+  size        Int
+  path        String
+  projectId   String
+  createdBy   String
+  dueDate     DateTime?
+  startDate   DateTime?
+  estimatedHours Float?
+  actualHours Float?
+  completedAt DateTime?
+  tags        String[] // For categorization
+  isRecurring Boolean  @default(false)
+  recurringPattern String?
+  parentTaskId String? // For subtasks
+  position    Int      @default(0) // For ordering in kanban
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignee    User?    @relation("TaskAssignee", fields: [assignedTo], references: [id])
+  creator     User     @relation(fields: [createdBy], references: [id])
+  comments    Comment[]
+  auditTrails AuditTrail[]
+  subtasks    Task[]   @relation("TaskSubtasks")
+  parentTask  Task?    @relation("TaskSubtasks", fields: [parentTaskId], references: [id])
+  timeEntries TimeEntry[]
+  checklists  Checklistrelation(fields: [uploadedBy], references: [id])
+  comments    Comment[]
+  auditTrails AuditTrail[]
+
+  @@map("documents")
+}
+
+model Task {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  status      TaskStatus @default(TODO)
+  priority    Priority @default(MEDIUM)
+  projectId   String
+  assignedTo  String?
+  dueDate     DateTime?
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignee    User?    @relation(fields: [assignedTo], references: [id])
+  comments    Comment[]
+  auditTrails AuditTrail[]
+
+  @@map("tasks")
+}
+
+model Comment {
+  id         String   @id @default(uuid())
+  content    String
+  userId     String
+  documentId String?
+  taskId     String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document   Document? @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  task       Task?     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@map("comments")
+}
+
+model AuditTrail {
+  id         String   @id @default(uuid())
+  action     String
+  entity     String
+  entityId   String
+  userId     String
+  projectId  String?
+  documentId String?
+  taskId     String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  user       User      @relation(fields: [userId], references: [id])
+  project    Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  document   Document? @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  task       Task?     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@map("audit_trails")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  AUDITOR
+  VIEWER
+}
+
+enum ProjectRole {
+  LEAD
+  MEMBER
+  VIEWER
+}
+
+enum ProjectStatus {
+  PLANNING
+  IN_PROGRESS
+  REVIEW
+  COMPLETED
+  ON_HOLD
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  REVIEW
+  COMPLETED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  MANAGER
+  MEMBER
+  VIEWER
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+// New models for enhanced features
+
+model Milestone {
+  id          String   @id @default(uuid())
+  projectId   String
+  name        String
+  description String?
+  dueDate     DateTime
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("milestones")
+}
+
+model TimeEntry {
+  id          String   @id @default(uuid())
+  taskId      String
+  userId      String
+  hours       Float
+  description String?
+  date        DateTime @default(now())
+  isBillable  Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@map("time_entries")
+}
+
+model Checklist {
+  id          String   @id @default(uuid())
+  taskId      String
+  name        String
+  items       Json     // Array of checklist items
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@map("checklists")
+}
+
+model ChatChannel {
+  id          String   @id @default(uuid())
+  workspaceId String
+  name        String
+  isPrivate   Boolean  @default(false)
+  description String?
+  createdAt   DateTime @default(now())
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  messages    ChatMessage[]
+
+  @@map("chat_channels")
+}
+
+model ChatMessage {
+  id          String   @id @default(uuid())
+  channelId   String
+  userId      String
+  content     String
+  isEncrypted Boolean  @default(true)
+  attachments Json?
+  isEdited    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  channel     ChatChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id])
+
+  @@map("chat_messages")
+}
+
+model Notification {
+  id          String   @id @default(uuid())
+  userId      String
+  type        String   // task_assigned, document_shared, comment_added, etc.
+  title       String
+  message     String
+  link        String?
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+model SecurityLog {
+  id          String   @id @default(uuid())
+  userId      String?
+  action      String   // login, logout, file_access, data_export, etc.
+  ipAddress   String
+  userAgent   String?
+  status      String   // success, failed, blocked
+  details     Json?
+  severity    String   @default("INFO") // INFO, WARNING, ERROR, CRITICAL
+  timestamp   DateTime @default(now())
+
+  user        User?    @relation(fields: [userId], references: [id])
+
+  @@map("security_logs")
+}
+
+model ComplianceCheck {
+  id          String   @id @default(uuid())
+  projectId   String?
+  checkType   String   // ACCA_Standard, CA_Requirement, Data_Privacy, etc.
+  status      String   // passed, failed, pending, not_applicable
+  checkedBy   String?
+  checkedAt   DateTime?
+  notes       String?
+  evidence    Json?    // Links to supporting documents
+  nextReview  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("compliance_checks")
+}
+
+model DataRetention {
+  id          String   @id @default(uuid())
+  entityType  String   // document, project, audit_trail
+  entityId    String
+  retentionPeriod Int  // Days
+  archiveDate DateTime
+  deleteDate  DateTime?
+  status      String   @default("ACTIVE") // ACTIVE, ARCHIVED, DELETED
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  @@map("data_retention")
+}
+
+model EncryptionKey {
+  id          String   @id @default(uuid())
+  keyId       String   @unique
+  algorithm   String   @default("AES-256-GCM")
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime?
+  rotatedAt   DateTime?
+  status      String   @default("ACTIVE") // ACTIVE, ROTATED, EXPIRED
+  
+  @@map("encryption_keys")
+}

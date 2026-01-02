@@ -1,0 +1,21 @@
+import React from 'react';
+import Layout from '../components/layout/Layout';
+import TeamMemberTaskAcceptance from '../components/tasks/TeamMemberTaskAcceptance';
+import { useAuth } from '../contexts/AuthContext';
+
+const TaskAcceptancePage: React.FC = () => {
+  const { currentUser } = useAuth();
+
+  if (!currentUser) return null;
+
+  return (
+    <Layout title="My Task Assignments">
+      <TeamMemberTaskAcceptance 
+        teamMemberId={currentUser.id}
+        teamMemberName={currentUser.name || 'Team Member'}
+      />
+    </Layout>
+  );
+};
+
+export default TaskAcceptancePage;

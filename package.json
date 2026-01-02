@@ -1,0 +1,38 @@
+{
+  "name": "ai-audit-workspace",
+  "version": "1.0.0",
+  "description": "AI-powered audit workspace for on-site auditors",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:frontend\" \"npm run dev:backend\" \"npm run dev:ai\"",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:ai": "cd ai-service && python -m uvicorn main:app --reload --port 8001",
+    "install:all": "npm install && npm run install:frontend && npm run install:backend && npm run install:ai",
+    "install:frontend": "npm install --workspace=frontend",
+    "install:backend": "npm install --workspace=backend",
+    "install:ai": "cd ai-service && pip install -r requirements.txt",
+    "build": "npm run build:frontend && npm run build:backend",
+    "build:frontend": "npm run build --workspace=frontend",
+    "build:backend": "npm run build --workspace=backend",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "db:migrate": "npm run migrate --workspace=backend",
+    "db:seed": "npm run seed --workspace=backend"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "keywords": [
+    "audit",
+    "ai",
+    "workspace",
+    "collaboration"
+  ],
+  "author": "Your Name",
+  "license": "MIT"
+}
