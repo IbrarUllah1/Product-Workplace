@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # AI Audit Smart Workspace
 
 **A ClickUp-style workspace for professional auditors** with enterprise-grade security and ACCA/CA compliance built-in.
